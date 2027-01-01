@@ -725,6 +725,19 @@ uvnuke() {
   uvinstall
 }
 
+# Remove the active venv from PATH without restoring _OLD_VIRTUAL_PATH.
+# That snapshot can predate later PATH additions (opencode, npm-global, etc.),
+# so calling the venv's `deactivate` from a chpwd hook wipes those tools out.
+_clear_venv_from_path() {
+  if [[ -n "$VIRTUAL_ENV" ]]; then
+    local venv_bin="${VIRTUAL_ENV%/}/bin"
+    path=(${path:#$venv_bin})
+  fi
+  unset VIRTUAL_ENV VIRTUAL_ENV_PROMPT _OLD_VIRTUAL_PATH
+  unfunction deactivate 2>/dev/null
+  hash -r 2>/dev/null
+}
+
 # Auto-activate .venv when entering Python project directories
 _auto_activate_venv() {
   local venv_path="$PWD/.venv"
@@ -734,6 +747,7 @@ _auto_activate_venv() {
     # Check if we're not already in this venv
     if [[ "$VIRTUAL_ENV" != "$venv_path" ]]; then
       # This is a Python project with .venv - activate it
+      _clear_venv_from_path
       source "$venv_path/bin/activate"
     fi
   else
@@ -753,7 +767,7 @@ _auto_activate_venv() {
 
       # Deactivate if the venv isn't for current dir or parent
       if [[ $found_parent_venv -eq 0 ]]; then
-        deactivate 2>/dev/null
+        _clear_venv_from_path
       fi
     fi
   fi
